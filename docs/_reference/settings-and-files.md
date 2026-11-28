@@ -155,6 +155,8 @@ name or description, in the interface language or in English.
 
 **Chats**
 
+- **Autoplay stickers and GIFs**: on by default. Animated stickers and GIFs
+  play while visible in the focused chat. When off, hover over one to play it.
 - **Enter sends**: when off, Enter adds a line and `Ctrl+Enter` (Command+Enter
   on macOS) sends.
 - **Download files automatically**: attachments up to 64 MiB download as they

@@ -360,6 +360,11 @@ fn sections(app: &App) -> Vec<Section> {
         font_picker,
     );
     appearance.row(
+        translated(locale, "Message padding"),
+        Text::default(),
+        density_picker,
+    );
+    appearance.row(
         translated(locale, "Wallpaper"),
         Text::default(),
         move |ui, app| {
@@ -426,6 +431,29 @@ fn sections(app: &App) -> Vec<Section> {
     }
 
     let mut chats = Section::new(translated(locale, "Chats"));
+    chats.toggle(
+        translated(locale, "Autoplay stickers and GIFs"),
+        translated(
+            locale,
+            "Play animated stickers and GIFs in open chats. When off, hover to play them.",
+        ),
+        |settings| &mut settings.autoplay_stickers_and_gifs,
+    );
+    chats.row(
+        translated(locale, "Show Save all for photo groups"),
+        translated(
+            locale,
+            "Show a button below grouped photos to save every attachment.",
+        ),
+        move |ui, app| {
+            let mut show = app.settings.show_album_save_all;
+            let response = widgets::switch(ui, &palette, &mut show);
+            theme::reveal_focus(&response);
+            if response.changed() {
+                app.actions.push(Action::SetAlbumSaveAll(show));
+            }
+        },
+    );
     chats.toggle(
         translated(locale, "Enter sends"),
         keyed(translated(locale, "When off, Ctrl+Enter sends.")),
@@ -1200,6 +1228,27 @@ fn font_picker(ui: &mut egui::Ui, app: &mut App) {
             for choice in FontChoice::ALL {
                 if theme_option(ui, &palette, &label(choice), selected == choice) {
                     app.actions.push(Action::SetFont(choice));
+                }
+            }
+        });
+    theme::reveal_focus(&response.response);
+}
+
+fn density_picker(ui: &mut egui::Ui, app: &mut App) {
+    use crate::settings::MessageDensity;
+    let palette = app.palette;
+    let selected = app.settings.message_density;
+    let label = |choice| match choice {
+        MessageDensity::Normal => crate::i18n::gettext(app.locale, "Normal (Stock WhatsApp)"),
+        MessageDensity::Extra => crate::i18n::gettext(app.locale, "Extra (Spacious)"),
+    };
+    let response = egui::ComboBox::from_id_salt("message_density")
+        .selected_text(label(selected))
+        .width(200.0_f32.min(ui.available_width()))
+        .show_ui(ui, |ui| {
+            for choice in MessageDensity::ALL {
+                if theme_option(ui, &palette, &label(choice), selected == choice) {
+                    app.actions.push(Action::SetMessageDensity(choice));
                 }
             }
         });

@@ -212,6 +212,8 @@ Click a sticker to send it. Animated stickers play on hover.
 Click a sticker to send it; the picker stays open for the next one. Animated stickers play on hover.
 >>>>>>> origin/main
 
+Sticker replies center the sticker beneath the quote inside the theme's sent or received message bubble, with the timestamp at the bottom.
+
 **Recent** holds the stickers you sent, not the ones you received.
 Right-click one to take it out of Recent here and on your phone. A sticker
 you sent long ago may be gone from WhatsApp's servers: it joins Recent once
@@ -283,6 +285,21 @@ When sending several files, the caption and reply quote belong to the first
 one. Hover a tile to remove that file. Escape or the review area's close button
 discards all staged files, the caption and its reply quote.
 
+Choose Edit picture in the sending preview to use the editor on the photo in
+place. Its toolbar has Crop, rotation, Draw, Text, Shapes, Blur, Emoji,
+Undo, Reset, an HD quality switch, and Done. Draw and Shapes share colour and
+width choices. Drag a shape to draw it. Turn on Select to move or resize existing
+shapes; turn it off to draw another. Filled rectangles cover private details;
+Blur pixelates a box you drag over sensitive content. With Text selected, click
+the picture and type directly there. Drag text to move it or click it to edit
+it again. Choose Emoji to search the full emoji catalogue or browse its
+categories, then click the picture to place one; drag it to move it or drag its
+lower corner to resize it. The up arrow opens a finer width slider. Undo removes the latest annotation;
+Reset restores the original photo, including its crop and orientation. HD keeps
+the original resolution and higher JPEG quality; turning it off limits the
+longest side to 1600 pixels and uses smaller JPEG files.
+These tools apply to photos sent as photos, not documents.
+
 With exactly one supported photo (JPEG, PNG, or WebP) staged, select
 the **View once** icon (a 1 inside a dashed circle) beside the caption. It lights
 up when enabled, and sends the photo as a WhatsApp view-once message. You can still
@@ -307,6 +324,17 @@ videos, so a QuickTime `.mov`, WebM, MKV, or AVI file goes as a document
 instead and arrives as the original file. Audio works the same way: MP3, M4A,
 AAC, AMR, and OGG go as audio messages, other formats as documents.
 
+Documents in a chat show a badge coloured by file type, followed by their name
+and type, page count when known, and size. Their timestamp sits inside the card.
+Use **Open** to open or download the file, or **Save as…** to choose a location
+after it has downloaded.
+
+Settings → Appearance → **Message padding** offers **Normal (Stock WhatsApp)**
+for tighter bubbles, image edges, document cards, and link previews, or
+**Extra (Spacious)** for the previous spacing. Existing installations keep
+Extra until you choose Normal. The choice applies immediately and is saved
+with the other settings.
+
 Staged attachments stay with their chat, along with their caption and reply,
 when you switch chats or accounts, and come back when you return. Unlike text
 drafts, they are kept only while ZapFast runs. A refused attachment send goes
@@ -323,15 +351,15 @@ and shows how much has been sent and, after the first second, about how long
 the rest takes; it leaves when the file has gone, or if the send fails. Its
 close button cancels the send, and nothing reaches the chat.
 
-Select a picture in the review area and click **Edit picture** to crop it
-before sending. The picture opens over the window with the region to keep marked, and you can drag that
-region by its edges and corners or move it whole. **Turn left** and **Turn
-right** turn the picture a quarter at a time, and **Reset** puts it back the way
-it started. Press Enter or click the check to keep the crop, or Escape or the
-close button to leave the picture as it was. Opened from the keyboard, the
-cropper puts focus on the check (**Keep this crop**), Tab moves between its
-buttons, and Enter or Space presses the focused one, so Enter on the close
-button cancels. The region itself moves and resizes with the pointer only.
+Select a picture in the review area and choose **Edit picture** (the Crop icon)
+to crop it before sending. The picture opens over the window with the region to
+keep marked; drag its edges or corners, or move it whole. **Turn left** and
+**Turn right** turn the picture a quarter at a time, and **Reset** puts it back
+the way it started. Press Enter or click **Done** to keep the edit, or Escape
+or the close button to leave the picture as it was. Opened from the keyboard,
+the editor puts focus on **Done**. Tab moves between its buttons, and Enter or
+Space presses the focused one. The crop region itself moves and resizes with
+the pointer only.
 
 Keeping a crop does not change the file you picked. ZapFast writes the cropped
 picture beside its other media and sends that one, keeping any see-through
@@ -339,11 +367,11 @@ parts of it. Opening the cropper again
 starts from your original with the crop you chose, so you can widen it back out
 without a second pass over the picture.
 
-Pictures and videos sent as a WhatsApp album appear together in a grid, and so
-do four or more photos in a row from one person on one day, without captions.
-Otherwise only
-items with the same protocol album identity, sender and local calendar date
-are grouped. A reply shared by several items appears once above the grid;
+Four or more pictures or videos sent as a WhatsApp album appear together in a
+grid, as do four or more photos in a row from one person on one day, without
+captions. Shorter runs appear as individual messages. Album items must share
+the protocol album identity, sender and local calendar date. A reply shared by
+several items appears once above the grid;
 different reply targets keep their own previews. If only some items carry
 the quoted text, the preview uses one of those copies.
 With automatic downloads on, each item up to 64 MiB downloads as it comes
