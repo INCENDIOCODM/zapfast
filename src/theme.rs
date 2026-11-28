@@ -105,6 +105,36 @@ pub enum BubbleStyle {
 }
 
 impl Palette {
+    /// Neutral charcoal surfaces with WhatsApp's green reserved for actions
+    /// and outgoing messages. Wallpaper doodles inherit `chat`'s neutral ink.
+    pub fn stock_whatsapp() -> Self {
+        Self {
+            dark: true,
+            window: Color32::from_rgb(0x16, 0x17, 0x17),
+            panel: Color32::from_rgb(0x16, 0x17, 0x17),
+            surface: Color32::from_rgb(0x24, 0x26, 0x26),
+            surface_hover: Color32::from_rgb(0x2a, 0x2c, 0x2c),
+            surface_active: Color32::from_rgb(0x2e, 0x30, 0x30),
+            outline: Color32::from_rgb(0x38, 0x3b, 0x3b),
+            text: Color32::from_rgb(0xf7, 0xf8, 0xfa),
+            secondary: Color32::from_rgb(0xa0, 0xa5, 0xa8),
+            dim: Color32::from_rgb(0x75, 0x7a, 0x7d),
+            accent: Color32::from_rgb(0x21, 0xc0, 0x63),
+            accent_hover: Color32::from_rgb(0x25, 0xd3, 0x66),
+            on_accent: Color32::from_rgb(0x0b, 0x14, 0x1a),
+            danger: Color32::from_rgb(0xea, 0x43, 0x35),
+            warning: Color32::from_rgb(0xf5, 0x9e, 0x0b),
+            overlay: Color32::from_rgb(0x24, 0x26, 0x26),
+            shadow: Color32::from_black_alpha(140),
+            chat: Color32::from_rgb(0x11, 0x13, 0x13),
+            bubble_in: Color32::from_rgb(0x24, 0x26, 0x26),
+            bubble_out: Color32::from_rgb(0x14, 0x4d, 0x37),
+            link: Color32::from_rgb(0x53, 0xbd, 0xeb),
+            read: Color32::from_rgb(0x53, 0xbd, 0xeb),
+            bubbles: BubbleStyle::WhatsApp,
+        }
+    }
+
     pub fn dark() -> Self {
         Self {
             dark: true,
@@ -908,6 +938,7 @@ fastframe_icons::icons! {
         DeliveryTick => "delivery-tick",
         DeliveryTicks => "delivery-ticks",
         Copy => lucide "copy",
+        Crop => "crop",
         Download => "download",
         Timer => "timer",
         Ellipsis => lucide "ellipsis",
@@ -970,6 +1001,7 @@ fastframe_icons::icons! {
         Sun => lucide "sun",
         Tag => "tag",
         Trash => lucide "trash-2",
+        Undo => "undo",
         User => lucide "user",
         UserMinus => "user-minus",
         UserPlus => "user-plus",
@@ -1594,6 +1626,24 @@ pub fn titlebar_inset(ctx: &egui::Context) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stock_whatsapp_keeps_backgrounds_and_wallpaper_ink_neutral() {
+        let p = Palette::stock_whatsapp();
+        assert!(p.dark);
+        assert_eq!(p.bubbles, BubbleStyle::WhatsApp);
+        assert_eq!(p.window, Color32::from_rgb(0x16, 0x17, 0x17));
+        assert_eq!(p.panel, p.window);
+        assert_eq!(p.chat, Color32::from_rgb(0x11, 0x13, 0x13));
+        assert_eq!(p.surface, Color32::from_rgb(0x24, 0x26, 0x26));
+        assert_eq!(p.bubble_in, p.surface);
+        assert_eq!(p.overlay, p.surface);
+        assert_eq!(p.bubble_out, Color32::from_rgb(0x14, 0x4d, 0x37));
+        assert_eq!(p.accent, Color32::from_rgb(0x21, 0xc0, 0x63));
+        let ink = crate::wallpaper::doodle_ink(p.chat);
+        assert_eq!(ink.r(), ink.g());
+        assert_eq!(ink.g(), ink.b());
+    }
 
     /// Timers count in Inter's tabular figures whatever face draws the
     /// rest, and fall back like the interface text of their weight.

@@ -843,6 +843,119 @@ fn emoji_grid(
     picked
 }
 
+/// The image editor's emoji chooser uses the reaction picker's catalogue,
+/// search styling, category labels and colour emoji cells without changing
+/// the message picker's selection or search state.
+pub(super) fn editor_emoji_grid(
+    ui: &mut egui::Ui,
+    palette: &Palette,
+    locale: crate::i18n::Locale,
+    query: &mut String,
+    recent: &[String],
+    category: &mut Option<emojis::Group>,
+) -> Option<String> {
+    let search_hint = gettext(locale, "Search emoji");
+    search_box(ui, palette, "editor-emoji-search", query, &search_hint);
+    let width = ui.available_width() - 6.0;
+    let columns = ((width / CELL).floor() as usize).max(1);
+    let cell = width / columns as f32;
+    let rows = if query.trim().is_empty() {
+        if let Some(group) = category {
+            let values: Vec<_> = group
+                .emojis()
+                .filter(|emoji| emoji::offered(emoji))
+                .map(|emoji| emoji.as_str())
+                .collect();
+            let mut rows = vec![Row::Header(group_name(*group))];
+            for (index, part) in values.chunks(columns).enumerate() {
+                rows.push(Row::Emoji {
+                    first: index * columns,
+                    values: part.to_vec(),
+                });
+            }
+            rows
+        } else {
+            rows_for(query, recent, columns, "Frequently Used")
+        }
+    } else {
+        rows_for(query, recent, columns, "Frequently Used")
+    };
+    let mut picked = None;
+    ui.spacing_mut().item_spacing = Vec2::ZERO;
+    egui::ScrollArea::vertical()
+        .id_salt("editor-emoji-grid")
+        .auto_shrink([false, false])
+        .show_rows(ui, CELL, rows.len(), |ui, range| {
+            for row in &rows[range] {
+                match row {
+                    Row::Header(label) => {
+                        let (rect, _) = ui.allocate_exact_size(vec2(width, CELL), Sense::hover());
+                        ui.painter().text(
+                            pos2(rect.left() + 5.0, rect.bottom() - 8.0),
+                            Align2::LEFT_BOTTOM,
+                            *label,
+                            theme::semibold(12.5),
+                            palette.secondary,
+                        );
+                    }
+                    Row::Emoji { values, .. } => {
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing = Vec2::ZERO;
+                            for glyph in values {
+                                let (rect, response) =
+                                    ui.allocate_exact_size(vec2(cell, CELL), Sense::click());
+                                if response.hovered() {
+                                    ui.painter().rect_filled(
+                                        rect.shrink(2.0),
+                                        6.0,
+                                        palette.surface_hover,
+                                    );
+                                }
+                                emoji::paint_cluster(
+                                    ui,
+                                    glyph,
+                                    Rect::from_center_size(rect.center(), Vec2::splat(30.0)),
+                                );
+                                if response.clicked() {
+                                    picked = Some((*glyph).to_owned());
+                                }
+                            }
+                        });
+                    }
+                }
+            }
+        });
+    picked
+}
+
+pub(super) fn editor_emoji_categories(
+    ui: &mut egui::Ui,
+    palette: &Palette,
+    category: &mut Option<emojis::Group>,
+) {
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing = Vec2::ZERO;
+        for &(group, glyph, label) in CATEGORIES {
+            let (rect, response) = ui.allocate_exact_size(vec2(39.0, 39.0), Sense::click());
+            if *category == group {
+                ui.painter().rect_filled(
+                    rect.shrink(2.0),
+                    6.0,
+                    palette.accent.gamma_multiply(0.22),
+                );
+            }
+            emoji::paint_cluster(
+                ui,
+                glyph,
+                Rect::from_center_size(rect.center(), Vec2::splat(24.0)),
+            );
+            if response.on_hover_text(label).clicked() {
+                *category = group;
+            }
+        }
+    });
+}
+
 #[cfg(test)]
 mod emoji_tests {
     use super::*;

@@ -1223,6 +1223,51 @@ fn animated_sticker_sample(app: &mut App) {
     app.stickers = animated.into_iter().chain(app.stickers.clone()).collect();
 }
 
+/// Two quoted chat stickers for checking the incoming and outgoing layout.
+fn sticker_replies_sample(app: &mut App) {
+    let chat = SAMPLES[0].id;
+    let Some(source) = app.conversations[chat]
+        .messages
+        .iter()
+        .find(|message| message.id == "ada-sticker")
+        .cloned()
+    else {
+        return;
+    };
+    let now = crate::util::now();
+    let mut incoming = source.clone();
+    incoming.id = "demo-sticker-in".into();
+    incoming.from_me = false;
+    incoming.sender = chat.into();
+    incoming.sender_name = Some("Ada Lovelace".into());
+    incoming.timestamp = now - 60;
+    incoming.quoted = Some(crate::model::Quoted {
+        chat: None,
+        id: "demo-quote-in".into(),
+        sender: chat.into(),
+        sender_name: Some("Ada Lovelace".into()),
+        summary: "A reply above the sticker".into(),
+        labelled: Some(false),
+        mentions: Vec::new(),
+    });
+    let mut outgoing = source;
+    outgoing.id = "demo-sticker-out".into();
+    outgoing.timestamp = now;
+    outgoing.quoted = Some(crate::model::Quoted {
+        chat: None,
+        id: "demo-quote-out".into(),
+        sender: chat.into(),
+        sender_name: Some("Ada Lovelace".into()),
+        summary: "Another reply above the sticker".into(),
+        labelled: Some(false),
+        mentions: Vec::new(),
+    });
+    app.conversations.get_mut(chat).unwrap().messages = vec![incoming, outgoing];
+    app.open_chat = Some(chat.into());
+    app.settings.theme = ThemeChoice::StockWhatsApp;
+    app.scroll_to_bottom = true;
+}
+
 /// Applies the UI state selected by `--demo-page`.
 fn interactive_sample(app: &mut App, with_image: bool) {
     use crate::model::{InteractiveButton, InteractiveCard};
@@ -2188,18 +2233,17 @@ pub fn apply_flags(app: &mut App, page: Option<&str>) {
             }
             "media-album-midnight" => {
                 media_album_sample(app, true);
+                let messages = &mut app.conversations.get_mut(SAMPLES[0].id).unwrap().messages;
+                let next_day = messages.clone();
+                for (index, mut message) in next_day.into_iter().enumerate() {
+                    message.id = format!("album-{}", index + 4);
+                    messages.push(message);
+                }
                 let midnight = crate::util::day_key(crate::util::now())
                     .and_then(crate::util::day_bounds)
                     .unwrap()
                     .0;
-                for (message, offset) in app
-                    .conversations
-                    .get_mut(SAMPLES[0].id)
-                    .unwrap()
-                    .messages
-                    .iter_mut()
-                    .zip([-2, -1, 1, 2])
-                {
+                for (message, offset) in messages.iter_mut().zip([-4, -3, -2, -1, 1, 2, 3, 4]) {
                     message.timestamp = midnight + offset;
                 }
             }
@@ -3881,6 +3925,30 @@ pub fn apply_flags(app: &mut App, page: Option<&str>) {
                     height,
                 ));
             }
+            "document-card" => {
+                let (path, _) = sample_files(app);
+                let mut file = media(
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    31_744,
+                    None,
+                    None,
+                );
+                file.path = Some(path);
+                let chat = SAMPLES[0].id;
+                app.conversations.get_mut(chat).unwrap().messages = vec![message(
+                    chat,
+                    "demo-document-card",
+                    true,
+                    crate::util::now(),
+                    Content::Document {
+                        media: file,
+                        file_name: "Project notes.docx".into(),
+                        caption: None,
+                        pages: Some(0),
+                    },
+                )];
+                app.open_chat = Some(chat.into());
+            }
             "archived" => app.show_archived = true,
             "labels" | "label-chips" => labels_sample(app),
             "label-filter" => {
@@ -3923,6 +3991,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>) {
             }
             "sticker-search" => sticker_sample(app, crate::model::StickerShelf::Recent, "laugh"),
             "sticker-animated" => animated_sticker_sample(app),
+            "sticker-replies" => sticker_replies_sample(app),
             "sticker-add" => sticker_sample(app, crate::model::StickerShelf::Add, ""),
             // A received sticker shown large, not yet a favorite.
             "sticker-view" => {
@@ -6536,8 +6605,8 @@ mod tests {
         let chat = app.open_chat.clone().unwrap();
         let messages = &mut app.conversations.get_mut(&chat).unwrap().messages;
         let count = messages.len();
-        let at = messages[count - 4].timestamp + 60;
-        for (index, message) in messages[count - 3..].iter_mut().enumerate() {
+        let at = messages[count - 5].timestamp + 60;
+        for (index, message) in messages[count - 4..].iter_mut().enumerate() {
             message.from_me = false;
             message.sender = "album@s.whatsapp.net".into();
             message.timestamp = at;
@@ -6588,13 +6657,13 @@ mod tests {
         let labels: Vec<String> = accessible_nodes(&mut app, &ctx, Vec::new())
             .into_iter()
             .map(|(text, _, _)| text)
-            .filter(|text| text.contains(", 3 photos, "))
+            .filter(|text| text.contains(", 4 photos, "))
             .collect();
         let [row] = labels.as_slice() else {
             panic!("the album is not one labelled row: {labels:?}");
         };
         assert!(row.contains("You pinned a message, "), "{row}");
-        assert!(row.contains("3 photos, Album fixture caption, "), "{row}");
+        assert!(row.contains("4 photos, Album fixture caption, "), "{row}");
         assert!(row.contains(", starred, pinned"), "{row}");
     }
 
@@ -6906,8 +6975,8 @@ mod tests {
         let chat = app.open_chat.clone().unwrap();
         let messages = &mut app.conversations.get_mut(&chat).unwrap().messages;
         let count = messages.len();
-        let at = messages[count - 4].timestamp + 60;
-        for message in &mut messages[count - 3..] {
+        let at = messages[count - 5].timestamp + 60;
+        for message in &mut messages[count - 4..] {
             message.from_me = false;
             message.sender = "album@s.whatsapp.net".into();
             message.timestamp = at;
@@ -6926,19 +6995,20 @@ mod tests {
             };
         }
         let ids: Vec<String> = messages.iter().map(|m| m.id.clone()).collect();
+        let row_count = crate::ui::conversation::row_starts(messages, false).len();
         render(&mut app, &ctx);
         focus_messages(&mut app, &ctx);
         // The newest item is the album, which its first picture draws.
         press_key(&mut app, &ctx, egui::Key::End, egui::Modifiers::NONE);
-        assert_eq!(app.message_cursor.get(&chat), Some(&ids[count - 3]));
-        press_key(&mut app, &ctx, egui::Key::ArrowUp, egui::Modifiers::NONE);
         assert_eq!(app.message_cursor.get(&chat), Some(&ids[count - 4]));
+        press_key(&mut app, &ctx, egui::Key::ArrowUp, egui::Modifiers::NONE);
+        assert_eq!(app.message_cursor.get(&chat), Some(&ids[count - 5]));
         press_key(&mut app, &ctx, egui::Key::ArrowDown, egui::Modifiers::NONE);
-        assert_eq!(app.message_cursor.get(&chat), Some(&ids[count - 3]));
+        assert_eq!(app.message_cursor.get(&chat), Some(&ids[count - 4]));
         press_key(&mut app, &ctx, egui::Key::ArrowDown, egui::Modifiers::NONE);
         assert_eq!(
             app.message_cursor.get(&chat),
-            Some(&ids[count - 3]),
+            Some(&ids[count - 4]),
             "the album is the last item"
         );
         // The list counts rows, and its active item is the album's.
@@ -6954,22 +7024,22 @@ mod tests {
                 .unwrap()
         };
         let list = node(crate::ui::conversation::messages_list_id(&chat).accesskit_id());
-        assert_eq!(list.size_of_set(), Some(count - 2));
+        assert_eq!(list.size_of_set(), Some(row_count));
         let active = node(list.active_descendant().expect("an active message"));
-        assert_eq!(active.position_in_set(), Some(count - 3));
+        assert_eq!(active.position_in_set(), Some(row_count - 1));
         assert!(
             active
                 .label()
-                .is_some_and(|label| label.contains("3 photos")),
+                .is_some_and(|label| label.contains("4 photos")),
             "{:?}",
             active.label()
         );
         // A cursor left on a later picture, as a jump to it leaves it,
-        // stands on the album's row.
+        // stands on the album's row, so Up reaches the preceding row.
         app.message_cursor
             .insert(chat.clone(), ids[count - 1].clone());
         press_key(&mut app, &ctx, egui::Key::ArrowUp, egui::Modifiers::NONE);
-        assert_eq!(app.message_cursor.get(&chat), Some(&ids[count - 4]));
+        assert_eq!(app.message_cursor.get(&chat), Some(&ids[count - 5]));
     }
 
     fn long_chat(app: &mut App, count: usize) -> String {
@@ -9047,11 +9117,11 @@ mod tests {
             let mut app = app();
             let ctx = egui::Context::default();
             app.attach(&ctx);
-            let ids = album_fixture(&mut app, 3);
+            let ids = album_fixture(&mut app, 4);
             let chat = app.open_chat.clone().unwrap();
             render(&mut app, &ctx);
             focus_messages(&mut app, &ctx);
-            app.message_cursor.insert(chat.clone(), ids[2].clone());
+            app.message_cursor.insert(chat.clone(), ids[3].clone());
             (app, ctx, chat, ids)
         };
         let (mut app, ctx, _, ids) = start();
@@ -9380,6 +9450,8 @@ mod tests {
                 height,
                 crop: crate::model::PictureCrop::full(width, height),
                 turns: 0,
+                marks: Vec::new(),
+                hd: true,
             },
         );
         app.actions.push(crate::model::Action::EditPicture(target));
@@ -9787,6 +9859,7 @@ mod tests {
             "sticker-pack",
             "sticker-search",
             "sticker-animated",
+            "sticker-replies",
             "sticker-add",
             "sticker-view",
             "sticker-pack-message",
@@ -12694,6 +12767,27 @@ mod tests {
         render(app, ctx);
     }
 
+    #[test]
+    fn review_opens_the_inline_editor_and_its_tools() {
+        let mut app = app();
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        app.attach(&ctx);
+        apply_flags(&mut app, Some("staged"));
+        render(&mut app, &ctx);
+        click_review_button(&mut app, &ctx, "Edit picture");
+        assert!(app.picture_edit.is_some());
+        click_review_button(&mut app, &ctx, "Turn left");
+        assert_eq!(app.picture_edit.as_ref().unwrap().turns, 3);
+        click_review_button(&mut app, &ctx, "Draw");
+        assert!(app.picture_edit.is_some());
+        assert!(
+            accessible_labels(&mut app, &ctx)
+                .iter()
+                .any(|label| label == "Brush size")
+        );
+    }
+
     /// File selection keeps cropping bound to the chosen photo; cancellation drops the complete draft.
     #[test]
     fn attachment_review_switches_files_preserves_cropping_and_discards_caption() {
@@ -12825,7 +12919,7 @@ mod tests {
         else {
             panic!("uploaded bounded preview")
         };
-        assert_eq!(texture.size(), [1024, 512]);
+        assert_eq!(texture.size(), [2048, 1024]);
         let new_ctx = egui::Context::default();
         app.attach(&new_ctx);
         render(&mut app, &new_ctx);
@@ -12836,7 +12930,7 @@ mod tests {
         else {
             panic!("preview reuploaded to the new window")
         };
-        assert_eq!(texture.size(), [1024, 512]);
+        assert_eq!(texture.size(), [2048, 1024]);
         assert!(new_ctx.tex_manager().read().meta(texture.id()).is_some());
     }
 
@@ -13336,84 +13430,18 @@ mod tests {
         }
     }
 
-    /// Download all is asked for, so it fetches every missing member whatever
-    /// its size, and leaves active or saved members alone.
+    /// Album tiles retain their own downloads without a batch footer button.
     #[test]
-    fn album_download_all_fetches_oversized_members_and_skips_active_or_saved_ones() {
-        use crate::model::MediaState;
+    fn albums_do_not_offer_download_all() {
         let mut app = app();
         media_album_sample(&mut app, true);
-        let chat = app.open_chat.clone().unwrap();
-        let (saved, _) = sample_files(&app);
-        let messages = &mut app.conversations.get_mut(&chat).unwrap().messages;
-        messages[1].content.media_at_mut(None).unwrap().size =
-            crate::model::ATTACHMENT_DOWNLOAD_LIMIT + 1;
-        messages[2].content.media_at_mut(None).unwrap().state = MediaState::Downloading;
-        messages[3].content.media_at_mut(None).unwrap().path = Some(saved.clone());
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
         app.attach(&ctx);
         render(&mut app, &ctx);
-        app.backend.record_demo_commands();
-        for first_click in [true, false] {
-            let nodes = accessible_nodes(&mut app, &ctx, Vec::new());
-            assert!(nodes.iter().any(|(label, _, _)| label == "Save all…"));
-            let Some(pos) = nodes
-                .iter()
-                .find(|(label, _, _)| label == "Download all")
-                .map(|(_, _, pos)| *pos)
-            else {
-                // Every member is downloading or saved: nothing is left to ask for.
-                assert!(!first_click, "the first frame offers Download all");
-                break;
-            };
-            for pressed in [true, false] {
-                accessible_nodes(
-                    &mut app,
-                    &ctx,
-                    vec![
-                        egui::Event::PointerMoved(pos),
-                        egui::Event::PointerButton {
-                            pos,
-                            pressed,
-                            button: egui::PointerButton::Primary,
-                            modifiers: egui::Modifiers::NONE,
-                        },
-                    ],
-                );
-            }
-            render(&mut app, &ctx);
-            let commands = app.backend.take_demo_commands();
-            let downloads: Vec<_> = commands
-                .iter()
-                .filter_map(|command| match command {
-                    crate::backend::Command::Download {
-                        message,
-                        manual: true,
-                        ..
-                    } => Some(message.as_str()),
-                    _ => None,
-                })
-                .collect();
-            assert_eq!(
-                downloads,
-                if first_click {
-                    vec!["album-0", "album-1"]
-                } else {
-                    vec![]
-                }
-            );
-            let rows = &app.conversations[&chat].messages;
-            assert!(matches!(
-                rows[1].content.media().unwrap().state,
-                MediaState::Downloading
-            ));
-            assert!(matches!(
-                rows[2].content.media().unwrap().state,
-                MediaState::Downloading
-            ));
-            assert_eq!(rows[3].content.media().unwrap().path.as_ref(), Some(&saved));
-        }
+        let nodes = accessible_nodes(&mut app, &ctx, Vec::new());
+        assert!(!nodes.iter().any(|(label, _, _)| label == "Download all"));
+        assert!(!nodes.iter().any(|(label, _, _)| label == "Downloading…"));
     }
 
     /// With automatic downloads on, album members download as they come into
@@ -13671,6 +13699,7 @@ mod tests {
     #[test]
     fn partially_downloaded_albums_keep_member_quotes() {
         let mut app = app();
+        app.settings.show_album_save_all = true;
         apply_flags(&mut app, Some("media-album-partial"));
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
@@ -13678,7 +13707,7 @@ mod tests {
         render(&mut app, &ctx);
         let nodes = accessible_nodes(&mut app, &ctx, Vec::new());
         assert!(nodes.iter().any(|(label, _, _)| label == "Save all…"));
-        assert!(nodes.iter().any(|(label, _, _)| label == "Download all"));
+        assert!(!nodes.iter().any(|(label, _, _)| label == "Download all"));
         let shapes = frame_sized(&mut app, &ctx, 780.0, Vec::new());
         assert!(
             shapes
@@ -13703,7 +13732,7 @@ mod tests {
             );
             let chat = app.open_chat.clone().unwrap();
             let messages = &app.conversations[&chat].messages;
-            let expected = [messages[0].timestamp, messages[2].timestamp]
+            let expected = [messages[0].timestamp, messages[4].timestamp]
                 .map(|timestamp| crate::util::day_label(app.locale, timestamp));
             let ctx = egui::Context::default();
             app.attach(&ctx);
@@ -13712,7 +13741,7 @@ mod tests {
                 egui::RawInput {
                     screen_rect: Some(egui::Rect::from_min_size(
                         egui::Pos2::ZERO,
-                        egui::vec2(1180.0, 780.0),
+                        egui::vec2(1180.0, 1200.0),
                     )),
                     ..Default::default()
                 },
@@ -13747,8 +13776,8 @@ mod tests {
             let rows = &app.conversations[&chat].rows;
             assert!(rows["album-0"].height > 0.0);
             assert_eq!(rows["album-1"].height, 0.0);
-            assert!(rows["album-2"].height > 0.0);
-            assert_eq!(rows["album-3"].height, 0.0);
+            assert!(rows["album-4"].height > 0.0);
+            assert_eq!(rows["album-5"].height, 0.0);
         }
     }
 
@@ -24525,6 +24554,26 @@ mod bubble_detail_tests {
     use super::tests::app;
     use super::*;
 
+    #[test]
+    fn sticker_replies_center_the_picture_under_the_quote_on_both_sides() {
+        let mut app = app();
+        let ctx = egui::Context::default();
+        app.attach(&ctx);
+        apply_flags(&mut app, Some("sticker-replies"));
+        frames(&mut app, &ctx, egui::vec2(1000.0, 1000.0));
+        for message in ["demo-sticker-in", "demo-sticker-out"] {
+            let id = crate::ui::conversation::bubble_id(SAMPLES[0].id, message);
+            let bubble = rect(&ctx, id.with("rect")).unwrap();
+            let quote = rect(&ctx, id.with("quote")).unwrap();
+            let picture = rect(&ctx, id.with("picture")).expect("the sticker is laid out");
+            assert!(bubble.contains_rect(picture));
+            assert!(
+                (picture.center().x - quote.center().x).abs() < 1.0,
+                "{message}: sticker {picture:?} is not centered under {quote:?}"
+            );
+        }
+    }
+
     /// Runs frames at `size` and returns the last frame's shapes.
     fn frames(
         app: &mut App,
@@ -24773,8 +24822,9 @@ mod bubble_detail_tests {
             let bubble = crate::ui::conversation::bubble_id(chat, id);
             let frame = rect(&ctx, bubble.with("rect")).expect("the bubble was drawn");
             let label = rect(&ctx, bubble.with("forwarded")).expect("the label was drawn");
+            let inset = if id == "photos-in" { 3.0 } else { 10.0 };
             assert!(
-                (label.left() - (frame.left() + 10.0)).abs() < 0.5,
+                (label.left() - (frame.left() + inset)).abs() < 0.5,
                 "{id}: the label starts at the bubble's start ({label:?} in {frame:?})"
             );
             assert!(
@@ -24818,8 +24868,8 @@ mod bubble_detail_tests {
                 "{id}: no strip under the picture ({picture:?} in {frame:?})"
             );
             assert!(
-                (frame.left() + 10.0 - picture.left()).abs() < 0.5
-                    && (frame.right() - 10.0 - picture.right()).abs() < 0.5,
+                (frame.left() + 3.0 - picture.left()).abs() < 0.5
+                    && (frame.right() - 3.0 - picture.right()).abs() < 0.5,
                 "{id}: the bubble wraps the picture ({picture:?} in {frame:?})"
             );
         }

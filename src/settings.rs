@@ -30,6 +30,8 @@ pub(crate) fn unhex(value: &str) -> Option<Vec<u8>> {
 #[serde(rename_all = "lowercase")]
 pub enum ThemeChoice {
     Dark,
+    #[serde(rename = "stock-whatsapp")]
+    StockWhatsApp,
     Light,
     #[default]
     System,
@@ -42,11 +44,18 @@ impl ThemeChoice {
     /// The choices Settings offers, on every platform. Messages shows the
     /// desktop through its window where the platform can, and is opaque in
     /// its own colours elsewhere (see [`crate::backdrop`]).
-    pub const ALL: &[ThemeChoice] = &[Self::System, Self::Light, Self::Dark, Self::Messages];
+    pub const ALL: &[ThemeChoice] = &[
+        Self::System,
+        Self::Light,
+        Self::Dark,
+        Self::StockWhatsApp,
+        Self::Messages,
+    ];
 
     pub fn label(self) -> &'static str {
         match self {
             Self::Dark => "Dark",
+            Self::StockWhatsApp => "Stock WhatsApp",
             Self::Light => "Light",
             Self::System => "Follow system",
             Self::Messages => "Messages",
@@ -74,6 +83,19 @@ impl FontChoice {
             Self::Inter => "Inter",
         }
     }
+}
+
+/// Space inside chat bubbles and their media cards.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MessageDensity {
+    Normal,
+    #[default]
+    Extra,
+}
+
+impl MessageDensity {
+    pub const ALL: [Self; 2] = [Self::Normal, Self::Extra];
 }
 
 /// Background colours offered by WhatsApp's wallpaper picker, after the
@@ -418,6 +440,11 @@ pub struct Settings {
     pub(crate) messages_theme: bool,
     /// The interface's typeface.
     pub font: FontChoice,
+    pub message_density: MessageDensity,
+    pub show_album_save_all: bool,
+    /// Play visible animated stickers and GIFs while the window is focused.
+    /// When off, they play only while hovered.
+    pub autoplay_stickers_and_gifs: bool,
     /// Windows and Linux: draw ZapFast's own title bar and window buttons
     /// instead of the desktop's. Off by default: on some Intel graphics
     /// drivers a frameless window shows a black band at the top and its
@@ -557,6 +584,9 @@ impl Default for Settings {
             theme: ThemeChoice::System,
             messages_theme: false,
             font: FontChoice::System,
+            message_density: MessageDensity::Extra,
+            show_album_save_all: false,
+            autoplay_stickers_and_gifs: true,
             custom_titlebar: false,
             interface_language: None,
             custom_theme: None,
@@ -994,6 +1024,7 @@ mod tests {
 
         for theme in [
             ThemeChoice::Dark,
+            ThemeChoice::StockWhatsApp,
             ThemeChoice::Light,
             ThemeChoice::System,
             ThemeChoice::Messages,
@@ -1004,6 +1035,11 @@ mod tests {
             };
             settings.save(&path).unwrap();
             assert_eq!(Settings::load(&path).theme, theme);
+            if theme == ThemeChoice::StockWhatsApp {
+                let written: serde_json::Value =
+                    serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+                assert_eq!(written["theme"], "stock-whatsapp");
+            }
         }
     }
 
@@ -1036,6 +1072,48 @@ mod tests {
         assert_eq!(chosen.font, FontChoice::Inter);
         let saved = serde_json::to_value(&chosen).unwrap();
         assert_eq!(saved["font"], "inter");
+    }
+
+    #[test]
+    fn message_density_defaults_to_existing_spacing_and_round_trips() {
+        let older: Settings = serde_json::from_str("{}").unwrap();
+        assert_eq!(older.message_density, MessageDensity::Extra);
+        let chosen = Settings {
+            message_density: MessageDensity::Normal,
+            ..Settings::default()
+        };
+        let saved = serde_json::to_value(&chosen).unwrap();
+        assert_eq!(saved["message_density"], "normal");
+        let loaded: Settings = serde_json::from_value(saved).unwrap();
+        assert_eq!(loaded.message_density, MessageDensity::Normal);
+    }
+
+    #[test]
+    fn album_save_all_is_hidden_by_default_and_persists_when_enabled() {
+        let older: Settings = serde_json::from_str("{}").unwrap();
+        assert!(!older.show_album_save_all);
+        let chosen = Settings {
+            show_album_save_all: true,
+            ..Settings::default()
+        };
+        let saved = serde_json::to_value(&chosen).unwrap();
+        assert_eq!(saved["show_album_save_all"], true);
+        let loaded: Settings = serde_json::from_value(saved).unwrap();
+        assert!(loaded.show_album_save_all);
+    }
+
+    #[test]
+    fn inline_animation_autoplay_defaults_on_and_can_be_disabled() {
+        let older: Settings = serde_json::from_str("{}").unwrap();
+        assert!(older.autoplay_stickers_and_gifs);
+        let chosen = Settings {
+            autoplay_stickers_and_gifs: false,
+            ..Settings::default()
+        };
+        let saved = serde_json::to_value(&chosen).unwrap();
+        assert_eq!(saved["autoplay_stickers_and_gifs"], false);
+        let loaded: Settings = serde_json::from_value(saved).unwrap();
+        assert!(!loaded.autoplay_stickers_and_gifs);
     }
 
     /// The Messages theme is saved by name, and palettes cached before
