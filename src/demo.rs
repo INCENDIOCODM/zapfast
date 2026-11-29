@@ -9450,8 +9450,6 @@ mod tests {
                 height,
                 crop: crate::model::PictureCrop::full(width, height),
                 turns: 0,
-                marks: Vec::new(),
-                hd: true,
             },
         );
         app.actions.push(crate::model::Action::EditPicture(target));
@@ -12767,27 +12765,6 @@ mod tests {
         render(app, ctx);
     }
 
-    #[test]
-    fn review_opens_the_inline_editor_and_its_tools() {
-        let mut app = app();
-        let ctx = egui::Context::default();
-        ctx.enable_accesskit();
-        app.attach(&ctx);
-        apply_flags(&mut app, Some("staged"));
-        render(&mut app, &ctx);
-        click_review_button(&mut app, &ctx, "Edit picture");
-        assert!(app.picture_edit.is_some());
-        click_review_button(&mut app, &ctx, "Turn left");
-        assert_eq!(app.picture_edit.as_ref().unwrap().turns, 3);
-        click_review_button(&mut app, &ctx, "Draw");
-        assert!(app.picture_edit.is_some());
-        assert!(
-            accessible_labels(&mut app, &ctx)
-                .iter()
-                .any(|label| label == "Brush size")
-        );
-    }
-
     /// File selection keeps cropping bound to the chosen photo; cancellation drops the complete draft.
     #[test]
     fn attachment_review_switches_files_preserves_cropping_and_discards_caption() {
@@ -12919,7 +12896,7 @@ mod tests {
         else {
             panic!("uploaded bounded preview")
         };
-        assert_eq!(texture.size(), [2048, 1024]);
+        assert_eq!(texture.size(), [1024, 512]);
         let new_ctx = egui::Context::default();
         app.attach(&new_ctx);
         render(&mut app, &new_ctx);
@@ -12930,7 +12907,7 @@ mod tests {
         else {
             panic!("preview reuploaded to the new window")
         };
-        assert_eq!(texture.size(), [2048, 1024]);
+        assert_eq!(texture.size(), [1024, 512]);
         assert!(new_ctx.tex_manager().read().meta(texture.id()).is_some());
     }
 

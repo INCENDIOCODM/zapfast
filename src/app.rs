@@ -7218,7 +7218,9 @@ impl App {
                 ThemeChoice::Dark => egui::ThemePreference::Dark,
                 ThemeChoice::Light => egui::ThemePreference::Light,
                 // Messages follows the system's appearance, as Messages does.
-                ThemeChoice::System | ThemeChoice::Messages => egui::ThemePreference::System,
+                ThemeChoice::System | ThemeChoice::Messages | ThemeChoice::StockWhatsApp => {
+                    egui::ThemePreference::System
+                }
             },
             |palette| {
                 if palette.dark {
@@ -9627,6 +9629,14 @@ impl App {
                 self.settings.custom_theme_cache = None;
                 self.mark_settings_dirty();
                 self.apply_theme(ctx);
+            }
+            Action::SetMessageDensity(density) => {
+                self.settings.message_density = density;
+                self.mark_settings_dirty();
+            }
+            Action::SetAlbumSaveAll(show) => {
+                self.settings.show_album_save_all = show;
+                self.mark_settings_dirty();
             }
             Action::SetFont(choice) => {
                 self.settings.font = choice;

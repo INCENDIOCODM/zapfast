@@ -34,17 +34,11 @@ enum Overlay {
 
 impl Overlay {
     /// The layer the overlay is drawn on: its `Modal` or `Area` id.
-    fn layer(&self, ctx: &egui::Context) -> Id {
+    fn layer(&self) -> Id {
         match self {
             Self::Dialog(_) => super::dialogs::modal_id(),
             Self::Viewer => super::image_preview::modal_id(),
-            Self::Editor => ctx
-                .data(|data| {
-                    data.get_temp::<egui::LayerId>(
-                        super::image_editor::area_id().with("embedded-layer"),
-                    )
-                })
-                .map_or_else(super::image_editor::area_id, |layer| layer.id),
+            Self::Editor => super::image_editor::area_id(),
             Self::Sticker => super::image_preview::sticker_modal_id(),
             Self::Reactions => super::picker::reaction_area_id(),
             Self::Picker => super::picker::area_id(),
@@ -253,7 +247,7 @@ pub fn finish(ctx: &egui::Context) {
     if !opened.followed || (opened.entered && focused.is_some()) {
         return;
     }
-    let layer = opened.overlay.layer(ctx);
+    let layer = opened.overlay.layer();
     let drawn: Vec<egui::WidgetRect> = ctx.viewport(|viewport| {
         viewport
             .this_pass

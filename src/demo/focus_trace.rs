@@ -1018,8 +1018,12 @@ fn open_cropper(trace: &mut Trace, target: crate::app::AttachmentId, photo: &std
     trace.settle("open the cropper", 4);
 }
 
-/// The inline editor keeps keyboard activation on its toolbar and leaves the
-/// attachment review available when it closes.
+/// The cropper, opened from the keys, takes focus on "Keep this crop" and
+/// keeps Tab among its own controls, never the chat under it. Enter presses
+/// the focused button: Cancel leaves the picture as it was and gives focus
+/// back to the attachment review, Turn left turns it, and Keep keeps the crop.
+/// Before, the cropper took no focus and Enter kept the crop whatever was
+/// focused.
 #[test]
 fn the_cropper_takes_focus_and_enter_presses_the_focused_button() {
     let mut app = app();
@@ -1027,28 +1031,85 @@ fn the_cropper_takes_focus_and_enter_presses_the_focused_button() {
     let target = app.stage(crate::app::Pending::File(photo.clone()));
     let mut trace = Trace::new(app);
     focus_stop(&mut trace, Stop::ReviewEdit);
+    let row = trace.last().clone();
+    let editor = crate::ui::image_editor::area_id();
     let from = trace.mark();
     open_cropper(&mut trace, target, &photo);
     trace.assert_clean(from, "the cropper opened");
     assert_eq!(
         trace.last().name,
-        "Button \"Turn left\"",
+        "Button \"Keep this crop\"",
         "{}",
         trace.dump(from)
     );
+    for _ in 0..7 {
+        trace.press("Tab", egui::Key::Tab, egui::Modifiers::NONE);
+        assert_eq!(
+            trace.last().layer,
+            Some(editor),
+            "Tab stays in the cropper\n{}",
+            trace.dump(from)
+        );
+        // The drag areas take the pointer only: no nameless stop.
+        assert!(
+            !trace.last().name.ends_with("\"\""),
+            "a named control\n{}",
+            trace.dump(from)
+        );
+    }
+    // Enter on Cancel cancels: nothing is kept, and the reader is back on
+    // the attachment review.
+    for _ in 0..8 {
+        if trace.last().name.contains("Cancel") {
+            break;
+        }
+        trace.press("Tab", egui::Key::Tab, egui::Modifiers::NONE);
+    }
+    let from = tap(&mut trace, "Enter", egui::Key::Enter, egui::Modifiers::NONE);
+    assert!(
+        trace.app.picture_edit.is_none(),
+        "Cancel closed the cropper"
+    );
+    assert!(
+        trace.app.picture_applying.is_empty(),
+        "Enter on Cancel keeps nothing"
+    );
+    trace.assert_clean(from, "the cropper cancelled");
+    assert_eq!(
+        trace.last().effective,
+        row.effective,
+        "back on the attachment review"
+    );
+    // Enter on Turn left turns the picture and stays.
+    open_cropper(&mut trace, target, &photo);
+    for _ in 0..8 {
+        if trace.last().name.contains("Turn left") {
+            break;
+        }
+        trace.press("Tab", egui::Key::Tab, egui::Modifiers::NONE);
+    }
     tap(&mut trace, "Enter", egui::Key::Enter, egui::Modifiers::NONE);
     assert_eq!(
         trace.app.picture_edit.as_ref().map(|edit| edit.turns),
         Some(3),
         "turned a quarter to the left, still open"
     );
-    assert!(trace.app.picture_applying.is_empty());
+    // Enter on Keep, where focus enters, keeps the crop.
+    trace.app.picture_edit = None;
+    trace.settle("closed", 2);
+    open_cropper(&mut trace, target, &photo);
+    tap(&mut trace, "Enter", egui::Key::Enter, egui::Modifiers::NONE);
+    assert!(trace.app.picture_edit.is_none());
+    assert!(
+        trace.app.picture_applying.contains_key(&target),
+        "Enter on Keep keeps the crop"
+    );
 }
 
 /// A file's cropper opens frames after it was asked for, once the
 /// picture's size is read. Asked for with the pointer, it leaves focus
 /// where it was even with a screen reader attached; asked for from the
-/// keys, it takes the first toolbar control.
+/// keys, it takes it on "Keep this crop".
 #[test]
 fn the_cropper_follows_focus_as_it_was_asked_for() {
     for pointer in [true, false] {
@@ -1090,7 +1151,7 @@ fn the_cropper_follows_focus_as_it_was_asked_for() {
         } else {
             assert_eq!(
                 trace.last().name,
-                "Button \"Turn left\"",
+                "Button \"Keep this crop\"",
                 "{}",
                 trace.dump(1)
             );

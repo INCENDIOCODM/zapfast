@@ -897,21 +897,17 @@ fn editor_keys(app: &mut App, ctx: &egui::Context) {
         })
     });
     let cropper = egui::LayerId::new(egui::Order::Foreground, super::image_editor::area_id());
-    let embedded = ctx.data(|data| {
-        data.get_temp::<egui::LayerId>(super::image_editor::area_id().with("embedded-layer"))
-    });
     let on_button = focused.is_some_and(|(layer, clicks)| {
         clicks
-            && (embedded == Some(layer)
-                || ctx.memory(|memory| {
-                    // The cropper is the modal layer from the pass after its
-                    // first: until then everything takes the pointer and the
-                    // keys, the message field under it too, so only a layer
-                    // drawn above every Foreground one is surely above it.
-                    memory.allows_interaction(layer)
-                        && (memory.top_modal_layer() == Some(cropper)
-                            || layer.order > egui::Order::Foreground)
-                }))
+            && ctx.memory(|memory| {
+                // The cropper is the modal layer from the pass after its
+                // first: until then everything takes the pointer and the
+                // keys, the message field under it too, so only a layer
+                // drawn above every Foreground one is surely above it.
+                memory.allows_interaction(layer)
+                    && (memory.top_modal_layer() == Some(cropper)
+                        || layer.order > egui::Order::Foreground)
+            })
     });
     let mut actions = Vec::new();
     ctx.input_mut(|input| {

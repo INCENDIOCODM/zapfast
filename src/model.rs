@@ -3295,6 +3295,8 @@ pub enum Action {
     DownloadUpdate,
     InstallUpdate,
     SetTheme(crate::settings::ThemeChoice),
+    SetMessageDensity(crate::settings::MessageDensity),
+    SetAlbumSaveAll(bool),
     /// Draws the interface in the platform's font or in the bundled Inter.
     SetFont(crate::settings::FontChoice),
     /// Windows and Linux: draws ZapFast's own title bar and window buttons
